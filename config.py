@@ -2,7 +2,7 @@ from pathlib import Path
 
 #gemini settings
 MODEL_NAME = "gemini-4-hydrogen"          # Gemini model used for planning queries and evaluating offers
-MIN_SCORE = 3                            # Minimum fit score (1-5) required to save an offer to offers.csv
+MIN_SCORE = 2                            # Minimum fit score (1-5) required to save an offer to offers.csv
 NUM_QUERIES = 5                          # Number of search queries generated from profile.md
 BATCH_SIZE = 5                           # Number of offers evaluated per single Gemini API call
 MAX_DESCRIPTION_CHARS = 3500             # Max characters of each job description sent to Gemini
