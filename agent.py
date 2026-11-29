@@ -43,7 +43,7 @@ EVALUATOR_INSTRUCTION = (
     "Rules:\n"
     "- Set is_internship=False or score <= 2 for Mid/Senior/Lead roles, non-internship full-time jobs, "
     "PhD-only roles when the candidate is a Bachelor's student, pure manual BI/reporting roles if the candidate "
-    "targets quantitative/engineering/modelling work, or roles located in another city with no remote option.\n"
+    "targets quantitative/engineering/modelling work\n"
     "- Give high scores (4-5) to genuine internships in the candidate's target fields (Quant, Risk Modelling, "
     "Data Science, Machine Learning, Data Engineering) in the preferred location or remote in Poland.\n"
     "- Never invent details not present in the listing."

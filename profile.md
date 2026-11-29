@@ -26,7 +26,8 @@
 - Languages: Polish (native), English (C1, ACERT certificate), Spanish (A2)
 
 ## Location & Work Mode
-- Location: ONLY Kraków
+- Location: ONLY Kraków, remote work in Poland with little office day is acceptable 
+- On-site outside Kraków is acceptable ONLY IF it is an summer break internship
 - Work mode: Hybrid or on-site in Kraków
 - Availability: Available immediately; 20–30 h/week during the academic year (flexible around university classes), full-time possible during summer (July–September) for summer internships.
 
