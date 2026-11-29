@@ -1,0 +1,55 @@
+name: Find Internships
+
+on:
+  # Run automatically every day at 07:00 UTC (08:00 CET / 09:00 CEST in Poland)
+  schedule:
+    - cron: "0 7 * * *"
+  # Allow manual runs anytime from the GitHub Actions tab ("Run workflow")
+  workflow_dispatch:
+
+permissions:
+  # Required so the workflow can commit updated CSV files back to the repository
+  contents: write
+
+concurrency:
+  group: find-internships
+  cancel-in-progress: false
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run internship finder agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: python agent.py
+
+      - name: Commit updated CSV files if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for file in offers.csv rejected.csv; do
+            if [ -f "$file" ]; then
+              git add "$file"
+            fi
+          done
+          if git diff --cached --quiet; then
+            echo "No changes in offers.csv or rejected.csv."
+          else
+            git commit -m "chore: update internship offers ($(date -u +'%Y-%m-%d'))"
+            git push
+          fi
