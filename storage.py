@@ -5,6 +5,7 @@ from pathlib import Path
 from config import OFFERS_CSV_PATH, REJECTED_CSV_PATH
 
 CSV_COLUMNS = [
+    "id",
     "date_added",
     "date_posted",
     "score",
@@ -35,6 +36,7 @@ class SavedOffer:
     url: str
     source: str
     status: str = "New"
+    id: int | None = None
 
 
 @dataclass
@@ -79,7 +81,34 @@ def load_all_seen_keys(
     return offers_urls | rejected_urls, offers_pairs | rejected_pairs
 
 
-def _append_unique_items(items: list, path: Path, columns: list[str]) -> list:
+def _get_next_offer_id(path: Path) -> int:
+    """Compute the next sequential integer ID based on max existing ID or row count."""
+    if not path.exists() or path.stat().st_size == 0:
+        return 1
+
+    max_id = 0
+    row_count = 0
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            row_count += 1
+            raw_id = (row.get("id") or "").strip()
+            try:
+                parsed_id = int(raw_id)
+                if parsed_id > max_id:
+                    max_id = parsed_id
+            except ValueError:
+                pass
+
+    return max(max_id, row_count) + 1
+
+
+def _append_unique_items(
+    items: list,
+    path: Path,
+    columns: list[str],
+    assign_ids: bool = False,
+) -> list:
     """Filter out items already present in `path` and append the new ones."""
     if not items:
         return []
@@ -108,6 +137,12 @@ def _append_unique_items(items: list, path: Path, columns: list[str]) -> list:
     if not added_items:
         return []
 
+    if assign_ids:
+        next_id = _get_next_offer_id(path)
+        for item in added_items:
+            item.id = next_id
+            next_id += 1
+
     file_exists_and_nonempty = path.exists() and path.stat().st_size > 0
     mode = "a" if file_exists_and_nonempty else "w"
 
@@ -125,7 +160,7 @@ def append_offers(
     path: Path = OFFERS_CSV_PATH,
 ) -> list[SavedOffer]:
     """Append only unseen offers to offers.csv and return the newly saved offers."""
-    return _append_unique_items(offers, path, CSV_COLUMNS)
+    return _append_unique_items(offers, path, CSV_COLUMNS, assign_ids=True)
 
 
 def append_rejected(
@@ -148,6 +183,11 @@ def load_recent_offers(
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
+            raw_id = (row.get("id") or "").strip()
+            try:
+                offer_id = int(raw_id) if raw_id else None
+            except ValueError:
+                offer_id = None
             try:
                 score = int(row.get("score") or 0)
             except ValueError:
@@ -165,6 +205,7 @@ def load_recent_offers(
                     url=(row.get("url") or "").strip(),
                     source=(row.get("source") or "").strip(),
                     status=(row.get("status") or "New").strip() or "New",
+                    id=offer_id,
                 )
             )
             if len(offers) >= limit:

@@ -21,12 +21,14 @@ PLACEHOLDER_WEBHOOKS = {"paste_your_discord_webhook_url_here"}
 
 def _build_embed(offer: SavedOffer) -> dict:
     """Build a Discord embed payload for a single evaluated internship offer."""
-    title = f"[{offer.score}/5] {offer.title}".strip()
+    id_prefix = f"#{offer.id} " if offer.id is not None else ""
+    title = f"{id_prefix}[{offer.score}/5] {offer.title}".strip()
     embed: dict = {
         "title": title[:250],
         "color": SCORE_COLORS.get(offer.score, DEFAULT_EMBED_COLOR),
         "description": offer.reason[:1000],
         "fields": [
+            {"name": "ID", "value": f"#{offer.id}" if offer.id is not None else "N/A", "inline": True},
             {"name": "Company", "value": offer.company or "Unknown", "inline": True},
             {"name": "Location", "value": offer.location or "Unknown", "inline": True},
             {"name": "Work Mode", "value": offer.work_mode or "Unknown", "inline": True},
@@ -84,6 +86,7 @@ if __name__ == "__main__":
         today = date.today().isoformat()
         sample_offers = [
             SavedOffer(
+                id=1,
                 date_added=today,
                 date_posted=today,
                 score=5,

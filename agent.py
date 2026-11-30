@@ -308,11 +308,12 @@ def main() -> None:
         except Exception as exc:
             print(f"[!] Discord notification failed (offers.csv was still saved): {exc}")
 
-    if matched:
+    if added_offers:
         print("\n=== SAVED TOP MATCHES ===")
-        for i, offer in enumerate(matched, start=1):
+        for i, offer in enumerate(added_offers, start=1):
+            id_label = f"#{offer.id} " if offer.id is not None else ""
             print(
-                f"{i}. [{offer.score}/5] {offer.title} | {offer.company} | "
+                f"{i}. {id_label}[{offer.score}/5] {offer.title} | {offer.company} | "
                 f"{offer.location} ({offer.work_mode})\n"
                 f"   Why: {offer.reason}\n"
                 f"   URL: {offer.url}"
