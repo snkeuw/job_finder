@@ -8,7 +8,7 @@ BATCH_SIZE = 5                           # Number of offers evaluated per single
 MAX_DESCRIPTION_CHARS = 3500             # Max characters of each job description sent to Gemini
 
 #collector settings
-SITES = ["indeed", "linkedin"]           # Job boards queried by python-jobspy
+SITES = ["indeed", "linkedin", "google"]           # Job boards queried by python-jobspy
 COUNTRY_INDEED = "Poland"                # Country domain used for Indeed searches
 HOURS_OLD = 700                          # Max job age in hours (900 = ~37 days; 72-168 recommended for daily runs)
 RESULTS_PER_QUERY = 25                    # Max offers requested per query per job board
