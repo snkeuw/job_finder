@@ -3,7 +3,7 @@ name: Find Internships
 on:
   # Run automatically every day at 07:00 UTC (08:00 CET / 09:00 CEST in Poland)
   schedule:
-    - cron: "0 7 * * *"
+    - cron: "0 7 */2 * *"
   # Allow manual runs anytime from the GitHub Actions tab ("Run workflow")
   workflow_dispatch:
 
