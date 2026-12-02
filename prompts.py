@@ -40,7 +40,7 @@ MISSING_DESCRIPTION_NOTICE = (
     "company, and location, and mention this in reason]"
 )
 
-# === CV Tailoring Prompts ===
+
 
 CV_TAILOR_INSTRUCTION = (
     "You are an expert technical CV editor specializing in Quantitative Finance, Data Science, "

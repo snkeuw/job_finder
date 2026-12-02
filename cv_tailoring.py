@@ -1,3 +1,4 @@
+from datetime import date
 import os
 from pathlib import Path
 import shutil
@@ -107,15 +108,41 @@ def compile_latex_to_pdf(latex_code: str) -> bytes:
         return pdf_path.read_bytes()
 
 
-def generate_tailored_cv(offer_id: int) -> tuple[SavedOffer, bytes, str, list[str]]:
-    """Tailor cv.tex for the given offer ID and return (offer, pdf_bytes, latex_code, changes_summary)."""
-    offer = load_offer_by_id(offer_id)
-    if offer is None:
-        raise ValueError(f"Offer ID {offer_id} was not found in offers.csv.")
+def generate_tailored_cv(
+    offer_id: int | None = None,
+    custom_description: str | None = None,
+) -> tuple[SavedOffer, bytes, str, list[str]]:
+    """Tailor cv.tex for an offer ID and/or custom description and return (offer, pdf_bytes, latex_code, changes)."""
+    cleaned_desc = (custom_description or "").strip()
+    if offer_id is None and not cleaned_desc:
+        raise ValueError("Provide either offer_id or custom_description.")
 
-    description = load_description(offer_id)
-    if not description:
-        raise ValueError(f"No saved full description found for offer ID {offer_id} in descriptions.json.")
+    if offer_id is not None:
+        offer = load_offer_by_id(offer_id)
+        if offer is None:
+            raise ValueError(f"Offer ID {offer_id} was not found in offers.csv.")
+        description = cleaned_desc or load_description(offer_id)
+        if not description:
+            raise ValueError(
+                f"No saved full description found for offer ID {offer_id} in descriptions.json. "
+                "Provide custom_description instead."
+            )
+    else:
+        description = cleaned_desc
+        offer = SavedOffer(
+            date_added=date.today().isoformat(),
+            date_posted="",
+            score=0,
+            title="Custom Offer",
+            company="Custom",
+            location="See description",
+            work_mode="Unknown",
+            reason="",
+            url="",
+            source="manual",
+            id=None,
+            description=description,
+        )
 
     if not BASE_CV_PATH.exists():
         raise FileNotFoundError(f"Base CV file not found: {BASE_CV_PATH}")
@@ -135,20 +162,31 @@ if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    if len(sys.argv) < 2:
-        raise SystemExit("Usage: python cv_tailoring.py <offer_id>")
+    raw_id = (sys.argv[1] if len(sys.argv) > 1 else os.getenv("OFFER_ID", "")).strip()
+    custom_desc = os.getenv("CUSTOM_DESCRIPTION", "").strip()
 
-    try:
-        target_id = int(sys.argv[1])
-    except ValueError:
-        raise SystemExit(f"Invalid offer ID: {sys.argv[1]!r}. Expected an integer.")
+    target_id: int | None = None
+    if raw_id:
+        try:
+            target_id = int(raw_id)
+        except ValueError:
+            raise SystemExit(f"Invalid offer ID: {raw_id!r}. Expected an integer.")
 
-    offer, pdf_data, _latex, changes = generate_tailored_cv(target_id)
-    print(f"Generated tailored CV PDF for offer #{target_id} ({len(pdf_data)} bytes).")
+    if target_id is None and not custom_desc:
+        raise SystemExit(
+            "Usage: python cv_tailoring.py <offer_id> (or set OFFER_ID / CUSTOM_DESCRIPTION env vars)"
+        )
+
+    offer, pdf_data, _latex, changes = generate_tailored_cv(
+        offer_id=target_id,
+        custom_description=custom_desc or None,
+    )
+    target_label = f"offer #{target_id}" if target_id is not None else "custom offer"
+    print(f"Generated tailored CV PDF for {target_label} ({len(pdf_data)} bytes).")
     if changes:
         print("\nChanges summary:")
         for bullet in changes:
             print(f"  - {bullet}")
 
     if notify_discord_cv(offer, pdf_data, changes):
-        print(f"Sent tailored CV PDF for offer #{target_id} to Discord.")
+        print(f"Sent tailored CV PDF for {target_label} to Discord.")

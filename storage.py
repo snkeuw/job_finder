@@ -244,7 +244,10 @@ def load_recent_offers(
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
-            offers.append(_row_to_saved_offer(row))
+            offer = _row_to_saved_offer(row)
+            if offer.id is not None:
+                offer.description = load_description(offer.id)
+            offers.append(offer)
             if len(offers) >= limit:
                 break
 

@@ -39,6 +39,11 @@ def _build_embed(offer: SavedOffer) -> dict:
             {"name": "Work Mode", "value": offer.work_mode or "Unknown", "inline": True},
             {"name": "Posted", "value": offer.date_posted or "Unknown", "inline": True},
             {"name": "Source", "value": offer.source or "Unknown", "inline": True},
+            {
+                "name": "Description Saved",
+                "value": "Yes" if offer.description.strip() else "No",
+                "inline": True,
+            },
         ],
     }
 
@@ -158,6 +163,7 @@ if __name__ == "__main__":
                 reason="Sample preview notification generated because offers.csv is empty.",
                 url="https://example.com/internship",
                 source="sample",
+                description="Sample description",
             )
         ]
 

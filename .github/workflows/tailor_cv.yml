@@ -4,8 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       offer_id:
-        description: "Offer ID from offers.csv / Discord (e.g. 1)"
-        required: true
+        description: "Offer ID from offers.csv / Discord (optional if pasting description below)"
+        required: false
+        type: string
+      custom_description:
+        description: "Optional: paste full job description (overrides descriptions.json or works standalone)"
+        required: false
         type: string
 
 jobs:
@@ -38,6 +42,7 @@ jobs:
       - name: Generate tailored CV and send to Discord
         env:
           OFFER_ID: ${{ inputs.offer_id }}
+          CUSTOM_DESCRIPTION: ${{ inputs.custom_description }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DISCORD_WEBHOOK_URL2: ${{ secrets.DISCORD_WEBHOOK_URL2 }}
-        run: python cv_tailoring.py "$OFFER_ID"
+        run: python cv_tailoring.py
