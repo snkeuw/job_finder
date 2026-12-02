@@ -10,7 +10,7 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-from config import BASE_CV_PATH, MODEL_NAME, PROFILE_PATH
+from config import BASE_CV_PATH, CV_MODEL_NAME, PROFILE_PATH
 from notifier import notify_discord_cv
 from prompts import CV_TAILOR_INSTRUCTION, CV_TAILOR_PROMPT_TEMPLATE
 from storage import SavedOffer, load_description, load_offer_by_id
@@ -56,7 +56,7 @@ def tailor_cv_latex(
     )
 
     response = client.models.generate_content(
-        model=MODEL_NAME,
+        model=CV_MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=CV_TAILOR_INSTRUCTION,

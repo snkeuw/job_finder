@@ -13,7 +13,7 @@ from config import (
     BATCH_SIZE,
     MAX_DESCRIPTION_CHARS,
     MIN_SCORE,
-    MODEL_NAME,
+    EVAL_MODEL_NAME,
     NUM_QUERIES,
     PROFILE_PATH,
 )
@@ -103,7 +103,7 @@ def plan_search_queries(client: genai.Client, profile: str) -> list[tuple[str, s
     prompt = PLANNER_PROMPT_TEMPLATE.format(num_queries=NUM_QUERIES, profile=profile)
 
     response = client.models.generate_content(
-        model=MODEL_NAME,
+        model=EVAL_MODEL_NAME,
         contents=prompt,
         config=types.GenerateContentConfig(
             system_instruction=PLANNER_INSTRUCTION,
@@ -172,7 +172,7 @@ def evaluate_offers(
         )
 
         response = client.models.generate_content(
-            model=MODEL_NAME,
+            model=EVAL_MODEL_NAME,
             contents=prompt,
             config=types.GenerateContentConfig(
                 system_instruction=EVALUATOR_INSTRUCTION,
@@ -228,7 +228,7 @@ def main() -> None:
     client = get_client()
     profile = load_profile()
 
-    print(f"Step 1: Planning search queries from {PROFILE_PATH} using {MODEL_NAME}...")
+    print(f"Step 1: Planning search queries from {PROFILE_PATH} using {EVAL_MODEL_NAME}...")
     queries = plan_search_queries(client, profile)
     if not queries:
         raise SystemExit("Planner did not return any search queries.")

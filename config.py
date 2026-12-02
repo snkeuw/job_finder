@@ -1,7 +1,8 @@
 from pathlib import Path
 
 #gemini settings
-MODEL_NAME = "gemini-4-hydrogen"          # Gemini model used for planning queries and evaluating offers
+EVAL_MODEL_NAME = "gemini-3.8-flash"     # Gemini model used for planning queries and evaluating offers
+CV_MODEL_NAME = "gemini-4-hydrogen"      # Gemini model used for on-demand LaTeX CV tailoring
 MIN_SCORE = 3                            # Minimum fit score (1-5) required to save an offer to offers.csv
 NUM_QUERIES = 5                          # Number of search queries generated from profile.md
 BATCH_SIZE = 5                           # Number of offers evaluated per single Gemini API call
