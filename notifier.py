@@ -1,5 +1,7 @@
 from datetime import date
+import json
 import os
+import re
 import sys
 import time
 
@@ -16,7 +18,10 @@ from config import (
 )
 from storage import SavedOffer, load_recent_offers
 
-PLACEHOLDER_WEBHOOKS = {"paste_your_discord_webhook_url_here"}
+PLACEHOLDER_WEBHOOKS = {
+    "paste_your_discord_webhook_url_here",
+    "paste_your_cv_discord_webhook_url_here",
+}
 
 
 def _build_embed(offer: SavedOffer) -> dict:
@@ -74,6 +79,62 @@ def notify_discord(
         if start + MAX_EMBEDS_PER_MESSAGE < total:
             time.sleep(DISCORD_BATCH_DELAY_SECONDS)
 
+    return True
+
+
+def _build_cv_filename(offer: SavedOffer) -> str:
+    """Build a safe, readable PDF attachment filename like CV_id5_UBS.pdf."""
+    safe_company = re.sub(r"[^A-Za-z0-9_-]+", "_", offer.company or "Company").strip("_")
+    safe_company = (safe_company or "Company")[:40]
+    id_part = f"id{offer.id}" if offer.id is not None else "offer"
+    return f"CV_{id_part}_{safe_company}.pdf"
+
+
+def notify_discord_cv(
+    offer: SavedOffer,
+    pdf_bytes: bytes,
+    changes_summary: list[str],
+    webhook_url: str | None = None,
+) -> bool:
+    """Send a tailored CV PDF attachment and change summary to DISCORD_WEBHOOK_URL2."""
+    if webhook_url is None:
+        load_dotenv()
+        webhook_url = os.getenv("DISCORD_WEBHOOK_URL2")
+
+    url = (webhook_url or "").strip()
+    if not url or url in PLACEHOLDER_WEBHOOKS:
+        print("Discord CV notification skipped: DISCORD_WEBHOOK_URL2 is not set.")
+        return False
+
+    if changes_summary:
+        description = "**Changes made:**\n" + "\n".join(f"- {item}" for item in changes_summary)
+    else:
+        description = "No change summary provided."
+
+    id_label = f"#{offer.id}" if offer.id is not None else "Offer"
+    embed: dict = {
+        "title": f"Tailored CV for {id_label}: {offer.title}"[:250],
+        "color": SCORE_COLORS.get(5, DEFAULT_EMBED_COLOR),
+        "description": description[:4000],
+        "fields": [
+            {"name": "Company", "value": offer.company or "Unknown", "inline": True},
+            {"name": "Location", "value": offer.location or "Unknown", "inline": True},
+            {"name": "Work Mode", "value": offer.work_mode or "Unknown", "inline": True},
+        ],
+    }
+
+    offer_url = offer.url.strip()
+    if offer_url.startswith(("http://", "https://")):
+        embed["url"] = offer_url
+
+    filename = _build_cv_filename(offer)
+    response = requests.post(
+        url,
+        data={"payload_json": json.dumps({"embeds": [embed]})},
+        files={"file": (filename, pdf_bytes, "application/pdf")},
+        timeout=DISCORD_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
     return True
 
 

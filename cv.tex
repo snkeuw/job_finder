@@ -1,0 +1,77 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.7cm]{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlist[itemize]{leftmargin=1.2em, itemsep=1pt, topsep=2pt, parsep=0pt}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}[\titlerule]
+\titlespacing*{\section}{0pt}{9pt}{5pt}
+\hypersetup{hidelinks}
+
+\newcommand{\entry}[2]{\textbf{#1}\hfill #2\par}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Michał Grzegorzek}\\[3pt]
+  +48 665 868 671 \textbar{} \href{mailto:mgrzegorzek.mg@gmail.com}{mgrzegorzek.mg@gmail.com} \textbar{} \href{https://github.com}{github.com}
+\end{center}
+
+\section*{SUMMARY}
+Third-year Computational Engineering student at AGH with 2+ years of experience in independent probabilistic modelling and working with data. Critical thinking and extremely rapid skill acquisition are my greatest assets. Seeking a first internship in data analytics, data science or ML engineering.
+
+\section*{EDUCATION}
+\entry{AGH University of Science and Technology, Kraków}{Oct. 2024 -- Mar. 2028 (expected)}
+\emph{Computational Engineering (Inżynieria Obliczeniowa)}\hfill GPA: 4.4 / 5.0
+\begin{itemize}
+  \item Relevant coursework: Linear Algebra, Calculus I \& II, Differential Equations, Algorithms \& Data Structures I \& II, Numerical Methods, Statistical Data Analysis, Databases, Object-Oriented Programming, Parallel Programming, Data Visualization
+\end{itemize}
+
+\section*{PROJECTS}
+\entry{AI-powered job search framework}{\href{https://github.com}{GitHub}}
+\emph{Python, Gemini API, Git, GitHub Actions, Pydantic, REST APIs, LaTeX, pandas}
+\begin{itemize}
+  \item Engineered a fully automated multi-step AI agent in Python that collects fresh listings from LinkedIn based on custom-tailored search queries obtained from a Markdown candidate profile. Offers are then analyzed and rated by Gemini models via the Gemini API and returned in Pydantic structured outputs.
+  \item Designed on-request LaTeX CV-tailoring system to adapt to specific job requirements.
+  \item Implemented deduplication mechanisms cutting token usage by $\sim$70\% and integrated Discord Webhooks with GitHub Actions for cloud execution and real-time alerts.
+\end{itemize}
+
+\vspace{4pt}
+\entry{Tennis pricing engine \emph{(ongoing)}}{\href{https://github.com}{GitHub}}
+\emph{Python, LightGBM, NumPy, DuckDB, FastAPI, Streamlit, Parquet}
+\begin{itemize}
+  \item Engineered an end-to-end probabilistic pricing engine for tennis matches based on 75k+ records database. It combines match stats LightGBM models with NumPy Monte Carlo simulations to accurately price targeted markets.
+  \item Built a structured DuckDB/Parquet pipeline for query optimization and implemented FastAPI/Streamlit dashboard.
+  \item Achieved 12\% lower NLL with ECE\,$<$\,1.6\% vs.\ a Poisson baseline (frozen 9.4k records).
+\end{itemize}
+
+\section*{EXPERIENCE}
+\entry{Independent Quantitative Researcher, Probabilistic Modelling}{Sep. 2024 -- Present}
+\emph{Self-employed / Part-time Remote}
+\begin{itemize}
+  \item \emph{Conducted independent quantitative research to identify systematic mispricings in markets by estimating true outcome probabilities using my own developed framework, probability theory and statistical analysis.}
+  \item \emph{Realized 20\% yield with PLN 500k+ turnover over 2+ years.}
+\end{itemize}
+
+\section*{SKILLS}
+\textbf{Programming:} Python, SQL, C/C++, Java, Git\\
+\textbf{Data \& ML:} pandas, NumPy, scikit-learn, XGBoost, LightGBM, Matplotlib\\
+\textbf{Databases:} PostgreSQL, SQLite, DuckDB\\
+\textbf{Tools:} Linux/Bash, Jupyter, Excel, LLM (Claude Code, Gemini API), Docker, FastAPI\\
+\textbf{Languages:} Polish (native), English (C1, ACERT certificate), Spanish (A2/B1)
+
+\section*{COURSES}
+\begin{itemize}
+  \item Machine Learning Specialization -- Stanford University (Coursera)
+  \item Introduction to Data Science with Python -- University of Michigan (Coursera)
+  \item Financial Engineering and Risk Management -- Columbia University
+  \item Advanced SQL Bootcamp -- Jose Portilla, Pierian Training (Udemy)
+\end{itemize}
+
+\end{document}

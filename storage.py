@@ -1,8 +1,28 @@
 import csv
 from dataclasses import asdict, dataclass
+import json
 from pathlib import Path
+import re
 
-from config import OFFERS_CSV_PATH, REJECTED_CSV_PATH
+from config import DESCRIPTIONS_PATH, OFFERS_CSV_PATH, REJECTED_CSV_PATH
+
+COMPANY_SUFFIXES = (
+    r"sp\s+z\s+o\s+o",
+    r"s\s+a",
+    r"corporation",
+    r"corp",
+    r"inc",
+    r"incorporated",
+    r"ltd",
+    r"limited",
+    r"llc",
+    r"gmbh",
+    r"plc",
+    r"group",
+    r"poland",
+    r"polska",
+)
+_COMPANY_SUFFIX_RE = re.compile(rf"(?:\s+(?:{'|'.join(COMPANY_SUFFIXES)}))+$")
 
 CSV_COLUMNS = [
     "id",
@@ -37,6 +57,7 @@ class SavedOffer:
     source: str
     status: str = "New"
     id: int | None = None
+    description: str = ""
 
 
 @dataclass
@@ -49,8 +70,24 @@ class RejectedOffer:
     url: str
 
 
+def normalize_title(title: str) -> str:
+    """Normalize job title for deduplication (lowercase, unified punctuation/spaces)."""
+    return re.sub(r"[\W_]+", " ", title.lower()).strip()
+
+
+def normalize_company(company: str) -> str:
+    """Normalize company name by stripping punctuation and common legal/country suffixes."""
+    cleaned = re.sub(r"[\W_]+", " ", company.lower()).strip()
+    return _COMPANY_SUFFIX_RE.sub("", cleaned).strip()
+
+
+def make_offer_pair(title: str, company: str) -> tuple[str, str]:
+    """Return a normalized (title, company) deduplication key."""
+    return normalize_title(title), normalize_company(company)
+
+
 def load_seen_keys(path: Path = OFFERS_CSV_PATH) -> tuple[set[str], set[tuple[str, str]]]:
-    """Read already saved URLs and (title, company) pairs from a CSV file."""
+    """Read already saved URLs and normalized (title, company) pairs from a CSV file."""
     seen_urls: set[str] = set()
     seen_pairs: set[tuple[str, str]] = set()
 
@@ -61,12 +98,11 @@ def load_seen_keys(path: Path = OFFERS_CSV_PATH) -> tuple[set[str], set[tuple[st
         reader = csv.DictReader(f)
         for row in reader:
             url = (row.get("url") or "").strip()
-            title = (row.get("title") or "").strip().lower()
-            company = (row.get("company") or "").strip().lower()
+            pair = make_offer_pair(row.get("title") or "", row.get("company") or "")
             if url:
                 seen_urls.add(url)
-            if title and company:
-                seen_pairs.add((title, company))
+            if pair[0] and pair[1]:
+                seen_pairs.add(pair)
 
     return seen_urls, seen_pairs
 
@@ -118,18 +154,16 @@ def _append_unique_items(
 
     for item in items:
         url = item.url.strip()
-        title_clean = item.title.strip()
-        company_clean = item.company.strip()
-        pair = (title_clean.lower(), company_clean.lower())
+        pair = make_offer_pair(item.title, item.company)
 
         if url and url in seen_urls:
             continue
-        if title_clean and company_clean and pair in seen_pairs:
+        if pair[0] and pair[1] and pair in seen_pairs:
             continue
 
         if url:
             seen_urls.add(url)
-        if title_clean and company_clean:
+        if pair[0] and pair[1]:
             seen_pairs.add(pair)
 
         added_items.append(item)
@@ -147,7 +181,7 @@ def _append_unique_items(
     mode = "a" if file_exists_and_nonempty else "w"
 
     with path.open(mode, encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=columns)
+        writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         if not file_exists_and_nonempty:
             writer.writeheader()
         writer.writerows(asdict(item) for item in added_items)
@@ -171,6 +205,33 @@ def append_rejected(
     return len(_append_unique_items(offers, path, REJECTED_COLUMNS))
 
 
+def _row_to_saved_offer(row: dict) -> SavedOffer:
+    """Parse a csv.DictReader row into a SavedOffer instance."""
+    raw_id = (row.get("id") or "").strip()
+    try:
+        offer_id = int(raw_id) if raw_id else None
+    except ValueError:
+        offer_id = None
+    try:
+        score = int(row.get("score") or 0)
+    except ValueError:
+        score = 0
+    return SavedOffer(
+        date_added=(row.get("date_added") or "").strip(),
+        date_posted=(row.get("date_posted") or "").strip(),
+        score=score,
+        title=(row.get("title") or "").strip(),
+        company=(row.get("company") or "").strip(),
+        location=(row.get("location") or "").strip(),
+        work_mode=(row.get("work_mode") or "").strip(),
+        reason=(row.get("reason") or "").strip(),
+        url=(row.get("url") or "").strip(),
+        source=(row.get("source") or "").strip(),
+        status=(row.get("status") or "New").strip() or "New",
+        id=offer_id,
+    )
+
+
 def load_recent_offers(
     limit: int = 3,
     path: Path = OFFERS_CSV_PATH,
@@ -183,32 +244,62 @@ def load_recent_offers(
     with path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
-            raw_id = (row.get("id") or "").strip()
-            try:
-                offer_id = int(raw_id) if raw_id else None
-            except ValueError:
-                offer_id = None
-            try:
-                score = int(row.get("score") or 0)
-            except ValueError:
-                score = 0
-            offers.append(
-                SavedOffer(
-                    date_added=(row.get("date_added") or "").strip(),
-                    date_posted=(row.get("date_posted") or "").strip(),
-                    score=score,
-                    title=(row.get("title") or "").strip(),
-                    company=(row.get("company") or "").strip(),
-                    location=(row.get("location") or "").strip(),
-                    work_mode=(row.get("work_mode") or "").strip(),
-                    reason=(row.get("reason") or "").strip(),
-                    url=(row.get("url") or "").strip(),
-                    source=(row.get("source") or "").strip(),
-                    status=(row.get("status") or "New").strip() or "New",
-                    id=offer_id,
-                )
-            )
+            offers.append(_row_to_saved_offer(row))
             if len(offers) >= limit:
                 break
 
     return offers
+
+
+def load_offer_by_id(
+    offer_id: int,
+    path: Path = OFFERS_CSV_PATH,
+) -> SavedOffer | None:
+    """Find and return a single SavedOffer by its integer ID, or None if not found."""
+    if not path.exists() or path.stat().st_size == 0:
+        return None
+
+    with path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            offer = _row_to_saved_offer(row)
+            if offer.id == offer_id:
+                return offer
+
+    return None
+
+
+def save_descriptions(
+    offers: list[SavedOffer],
+    path: Path = DESCRIPTIONS_PATH,
+) -> int:
+    """Save full job descriptions keyed by offer ID into descriptions.json."""
+    to_save = {
+        str(offer.id): offer.description.strip()
+        for offer in offers
+        if offer.id is not None and offer.description.strip()
+    }
+    if not to_save:
+        return 0
+
+    existing: dict[str, str] = {}
+    if path.exists() and path.stat().st_size > 0:
+        existing = json.loads(path.read_text(encoding="utf-8"))
+
+    existing.update(to_save)
+    path.write_text(
+        json.dumps(existing, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return len(to_save)
+
+
+def load_description(
+    offer_id: int,
+    path: Path = DESCRIPTIONS_PATH,
+) -> str:
+    """Load the saved full description for a given offer ID (empty string if missing)."""
+    if not path.exists() or path.stat().st_size == 0:
+        return ""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return str(data.get(str(offer_id), "")).strip()

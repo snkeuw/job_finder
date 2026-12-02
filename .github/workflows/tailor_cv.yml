@@ -1,0 +1,43 @@
+name: Tailor CV
+
+on:
+  workflow_dispatch:
+    inputs:
+      offer_id:
+        description: "Offer ID from offers.csv / Discord (e.g. 1)"
+        required: true
+        type: string
+
+jobs:
+  tailor-cv:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install LaTeX (pdflatex)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            texlive-latex-base \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            lmodern
+
+      - name: Generate tailored CV and send to Discord
+        env:
+          OFFER_ID: ${{ inputs.offer_id }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DISCORD_WEBHOOK_URL2: ${{ secrets.DISCORD_WEBHOOK_URL2 }}
+        run: python cv_tailoring.py "$OFFER_ID"

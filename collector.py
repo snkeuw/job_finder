@@ -14,6 +14,7 @@ from config import (
     RESULTS_PER_QUERY,
     SITES,
 )
+from storage import make_offer_pair
 
 
 @dataclass
@@ -68,16 +69,16 @@ def collect_offers(
                     title = _clean_text(row.get("title"))
                     company = _clean_text(row.get("company"))
                     job_url = _clean_text(row.get("job_url"))
-                    pair = (title.lower(), company.lower())
+                    pair = make_offer_pair(title, company)
 
                     if job_url and job_url in seen_urls:
                         continue
-                    if title and company and pair in seen_pairs:
+                    if pair[0] and pair[1] and pair in seen_pairs:
                         continue
 
                     if job_url:
                         seen_urls.add(job_url)
-                    if title and company:
+                    if pair[0] and pair[1]:
                         seen_pairs.add(pair)
 
                     offers.append(

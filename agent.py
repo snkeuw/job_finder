@@ -18,35 +18,21 @@ from config import (
     PROFILE_PATH,
 )
 from notifier import notify_discord
+from prompts import (
+    EVALUATOR_INSTRUCTION,
+    EVALUATOR_PROMPT_TEMPLATE,
+    MISSING_DESCRIPTION_NOTICE,
+    PLANNER_INSTRUCTION,
+    PLANNER_PROMPT_TEMPLATE,
+)
 from storage import (
     RejectedOffer,
     SavedOffer,
     append_offers,
     append_rejected,
     load_all_seen_keys,
-)
-
-PLACEHOLDER_KEYS = {
-    "paste_your_google_ai_studio_api_key_here",
-    "wklej_tutaj_swoj_klucz_z_google_ai_studio",
-}
-
-PLANNER_INSTRUCTION = (
-    "You are a technical career search planner. "
-    "Given a candidate profile, generate concise, high-signal job board search queries "
-    "tailored for LinkedIn and Indeed. Focus strictly on internships/student roles."
-)
-
-EVALUATOR_INSTRUCTION = (
-    "You are a strict technical internship evaluator. "
-    "Evaluate each candidate job listing against the candidate profile based on its full description.\n"
-    "Rules:\n"
-    "- Set is_internship=False or score <= 2 for Mid/Senior/Lead roles, non-internship full-time jobs, "
-    "PhD-only roles when the candidate is a Bachelor's student, pure manual BI/reporting roles if the candidate "
-    "targets quantitative/engineering/modelling work\n"
-    "- Give high scores (4-5) to genuine internships in the candidate's target fields (Quant, Risk Modelling, "
-    "Data Science, Machine Learning, Data Engineering) in the preferred location or remote in Poland.\n"
-    "- Never invent details not present in the listing."
+    make_offer_pair,
+    save_descriptions,
 )
 
 
@@ -86,8 +72,8 @@ class EvaluationBatch(BaseModel):
 def get_client() -> genai.Client:
     """Load GEMINI_API_KEY from .env and return a configured Gemini client."""
     load_dotenv()
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key or api_key in PLACEHOLDER_KEYS:
+    api_key = (os.getenv("GEMINI_API_KEY") or "").strip()
+    if not api_key:
         raise SystemExit(
             "Missing API key! Open the .env file and paste your Google AI Studio key "
             "after the equals sign in GEMINI_API_KEY=..."
@@ -114,14 +100,7 @@ def _parse_structured(response, schema_cls):
 
 def plan_search_queries(client: genai.Client, profile: str) -> list[tuple[str, str]]:
     """Use Gemini to generate targeted (search_term, location) queries from profile.md."""
-    prompt = (
-        f"Generate exactly {NUM_QUERIES} diverse, short job board search queries (2-4 words each) "
-        "for LinkedIn and Indeed based on the candidate profile below.\n"
-        "Cover the main target role families and include both the preferred city and broader country "
-        "(for remote/nationwide internships).\n\n"
-        "=== CANDIDATE PROFILE ===\n"
-        f"{profile}"
-    )
+    prompt = PLANNER_PROMPT_TEMPLATE.format(num_queries=NUM_QUERIES, profile=profile)
 
     response = client.models.generate_content(
         model=MODEL_NAME,
@@ -154,10 +133,7 @@ def _format_offer_for_prompt(offer_id: int, offer: RawOffer) -> str:
     if len(offer.description) > MAX_DESCRIPTION_CHARS:
         desc += "\n[... description truncated ...]"
     if not desc:
-        desc = (
-            "[Full description unavailable — evaluate cautiously based on title, "
-            "company, and location, and mention this in reason]"
-        )
+        desc = MISSING_DESCRIPTION_NOTICE
 
     return (
         f"--- OFFER ID: {offer_id} ---\n"
@@ -189,14 +165,10 @@ def evaluate_offers(
         offers_block = "\n".join(
             _format_offer_for_prompt(i, offer) for i, offer in enumerate(batch)
         )
-        prompt = (
-            f"Today's date is {today}.\n"
-            "Evaluate every offer below against the candidate profile. "
-            "Return an evaluation for each offer_id.\n\n"
-            "=== CANDIDATE PROFILE ===\n"
-            f"{profile}\n\n"
-            "=== OFFERS TO EVALUATE ===\n"
-            f"{offers_block}"
+        prompt = EVALUATOR_PROMPT_TEMPLATE.format(
+            today=today,
+            profile=profile,
+            offers_block=offers_block,
         )
 
         response = client.models.generate_content(
@@ -241,6 +213,7 @@ def evaluate_offers(
                     reason=ev.reason.strip(),
                     url=raw.job_url,
                     source=raw.source,
+                    description=raw.description,
                 )
             )
 
@@ -273,8 +246,8 @@ def main() -> None:
 
     for offer in raw_offers:
         url = offer.job_url.strip()
-        pair = (offer.title.strip().lower(), offer.company.strip().lower())
-        if (url and url in seen_urls) or (offer.title.strip() and offer.company.strip() and pair in seen_pairs):
+        pair = make_offer_pair(offer.title, offer.company)
+        if (url and url in seen_urls) or (pair[0] and pair[1] and pair in seen_pairs):
             skipped_seen += 1
             continue
         unseen_offers.append(offer)
@@ -293,12 +266,14 @@ def main() -> None:
 
     added_offers = append_offers(matched)
     added_count = len(added_offers)
+    descriptions_saved = save_descriptions(added_offers)
     rejected_saved = append_rejected(rejected)
     rejected_count = len(unseen_offers) - len(matched)
     print(
         f"\nDone! Evaluated {len(unseen_offers)} new offers -> "
         f"{len(matched)} matched (score >= {MIN_SCORE}), {rejected_count} filtered out, "
-        f"{added_count} saved to offers.csv, {rejected_saved} saved to rejected.csv."
+        f"{added_count} saved to offers.csv ({descriptions_saved} descriptions saved), "
+        f"{rejected_saved} saved to rejected.csv."
     )
 
     if added_offers:

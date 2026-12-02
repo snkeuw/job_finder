@@ -27,6 +27,8 @@ DEFAULT_SEARCH_QUERIES = [               # Fallback queries used only when runni
 PROFILE_PATH = Path("profile.md")        # Your professional context file
 OFFERS_CSV_PATH = Path("offers.csv")     # Saved matching internship offers
 REJECTED_CSV_PATH = Path("rejected.csv") # Checked and rejected offers (skipped on future runs)
+DESCRIPTIONS_PATH = Path("descriptions.json") # Full job descriptions keyed by offer ID (for CV tailoring)
+BASE_CV_PATH = Path("cv.tex")            # Base LaTeX CV template tailored on demand
 
 #discord settings
 MAX_EMBEDS_PER_MESSAGE = 5               # Max offer cards per Discord message (Discord hard limit is 10)
