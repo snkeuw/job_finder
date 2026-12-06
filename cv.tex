@@ -5,6 +5,8 @@
 \usepackage[margin=1.7cm]{geometry}
 \usepackage{enumitem}
 \usepackage{titlesec}
+\usepackage{xcolor}
+\usepackage[normalem]{ulem}
 \usepackage{hyperref}
 
 \pagestyle{empty}
@@ -12,7 +14,8 @@
 \setlist[itemize]{leftmargin=1.2em, itemsep=1pt, topsep=2pt, parsep=0pt}
 \titleformat{\section}{\large\bfseries}{}{0pt}{}[\titlerule]
 \titlespacing*{\section}{0pt}{9pt}{5pt}
-\hypersetup{hidelinks}
+\definecolor{linkblue}{HTML}{1A4E8A}
+\hypersetup{colorlinks=true, urlcolor=linkblue, linkcolor=linkblue}
 
 \newcommand{\entry}[2]{\textbf{#1}\hfill #2\par}
 
@@ -20,7 +23,7 @@
 
 \begin{center}
   {\LARGE\bfseries Michał Grzegorzek}\\[3pt]
-  +48 665 868 671 \textbar{} \href{mailto:mgrzegorzek.mg@gmail.com}{mgrzegorzek.mg@gmail.com} \textbar{} \href{https://github.com/snkeuw}{github.com}
+  +48 665 868 671 \textbar{} \href{mailto:mgrzegorzek.mg@gmail.com}{\uline{mgrzegorzek.mg@gmail.com}} \textbar{} \href{https://github.com/snkeuw}{\uline{github.com}}
 \end{center}
 
 \section*{SUMMARY}
@@ -34,7 +37,7 @@ Third-year Computational Engineering student at AGH with 2+ years of experience 
 \end{itemize}
 
 \section*{PROJECTS}
-\entry{AI-powered job search framework}{\href{https://github.com/snkeuw/job_finder}{GitHub}}
+\entry{AI-powered job search framework}{\href{https://github.com/snkeuw/job_finder}{\uline{GitHub}}}
 \emph{Python, Gemini API, Git, GitHub Actions, Pydantic, REST APIs, LaTeX, pandas}
 \begin{itemize}
   \item Engineered a fully automated multi-step AI agent in Python that collects fresh listings from LinkedIn based on custom-tailored search queries obtained from a Markdown candidate profile. Offers are then analyzed and rated by Gemini models via the Gemini API and returned in Pydantic structured outputs.
@@ -43,7 +46,7 @@ Third-year Computational Engineering student at AGH with 2+ years of experience 
 \end{itemize}
 
 \vspace{4pt}
-\entry{Tennis pricing engine \emph{(ongoing)}}{\href{https://github.com/snkeuw/tipsport_destroyer}{GitHub}}
+\entry{Tennis pricing engine \emph{(ongoing)}}{\href{https://github.com/snkeuw/tipsport_destroyer}{\uline{GitHub}}}
 \emph{Python, LightGBM, NumPy, DuckDB, FastAPI, Streamlit, Parquet}
 \begin{itemize}
   \item Engineered an end-to-end probabilistic pricing engine for tennis matches based on 75k+ records database. It combines match stats LightGBM models with NumPy Monte Carlo simulations to accurately price targeted markets.
